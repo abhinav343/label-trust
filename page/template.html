@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Trust: should you believe a supernova label?</title>
+<meta name="description" content="A daily check of how often an automatic classifier calls quasars supernovae, and how long the wrong label lasts. Built on real Rubin Observatory alerts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFE500'/%3E%3Cpath d='M16 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Libre+Franklin:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--yellow:#FFE500;--ink:#0B0B0F;--soft:#55555F;--line:#D9D9DE;--sn:#D6006C;--qso:#1B3DFF;--star:#C25A00;--wide:1180px}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 "Libre Franklin",Arial,sans-serif}
+.in{max-width:var(--wide);margin:0 auto;padding:0 28px}
+h1,h2,.huge,.key b{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:900;text-transform:uppercase;line-height:.95;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(62px,12.6vw,178px);line-height:1}
+h2{font-size:clamp(44px,7vw,92px);max-width:14ch}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 16px;max-width:62ch}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid var(--qso);outline-offset:3px}
+header{background:var(--yellow);padding:30px 0 46px}
+header .top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-weight:700;margin-bottom:44px}
+header .lead{font-size:clamp(20px,2.3vw,27px);line-height:1.36;max-width:34em;margin:34px 0 0;font-weight:600}
+section{padding:92px 0}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.split>*{min-width:0}
+.answer{font-size:22px;line-height:1.42;font-weight:600;margin:26px 0 18px}
+.black{background:var(--ink);color:#fff}
+.blue{background:var(--qso);color:#fff}
+.pink{background:var(--sn);color:#fff}
+figure{margin:0 0 54px}figure:last-child{margin-bottom:0}
+figcaption{margin-bottom:16px;color:var(--soft);font-size:16px}figcaption h3{color:var(--ink)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:400 15px "Libre Franklin",Arial,sans-serif;fill:var(--ink)}
+svg .dim{fill:var(--soft)}svg .strong{font-weight:700}
+.key{display:flex;gap:22px;flex-wrap:wrap;font-size:16px;margin:0 0 10px}
+.key i{display:inline-block;width:22px;height:4px;margin-right:8px;vertical-align:middle}
+details{font-size:16px;margin-top:14px}summary{cursor:pointer;font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums;font-size:15px;width:100%}
+th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.blue th,.blue td{border-color:#ffffff55}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;padding:9px 12px;white-space:pre-line;opacity:0;z-index:5;max-width:280px}
+.blocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:44px 0 22px;padding:0;list-style:none}
+.blocks li{height:92px;display:flex;align-items:flex-end;padding:6px 8px;font-size:14px;font-weight:700;border:2px solid #fff;color:#fff}
+.blocks li.yes{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.huge{font-size:clamp(90px,17vw,230px)}
+.steps{counter-reset:s;list-style:none;margin:40px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:4px solid #fff}
+.steps li{padding:16px 22px 0 0;font-size:16px}.steps strong{display:block;font-size:19px;margin-bottom:4px}
+.limits{columns:2;column-gap:56px;padding:0;margin:36px 0 0;list-style:none}
+.limits li{break-inside:avoid;margin-bottom:24px;max-width:60ch}.limits strong{display:block}
+footer{background:var(--yellow);padding:56px 0;font-size:16px}
+@media(max-width:860px){.split,.steps{grid-template-columns:minmax(0,1fr);gap:30px}.steps{gap:8px}.limits{columns:1}section{padding:62px 0}header .top{margin-bottom:28px}}
+@media(prefers-reduced-motion:no-preference){#tip{transition:opacity .1s}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><span>Label Trust</span><span>Data to {{day}}</span></div>
+  <h1>When it says supernova, should you believe it?</h1>
+  <p class="lead">Every night the Rubin Observatory flags things that changed in the sky, and software guesses what each one is. I follow {{followed}} objects whose real type is already known. For the {{used}} caught while new, I check the guesses against the truth.</p>
+</div></header>
+
+<section><div class="in split">
+  <div>
+    <h2>{{q1_heading}}</h2>
+    <p class="answer">{{q1_answer}}</p>
+    <p>A quasar is a bright, flickering galaxy centre. It is not an explosion, but a first glimpse of either one looks much the same: something got brighter.</p>
+    <p>{{q1_later}}</p>
+  </div>
+  <div>
+    <figure>
+      <figcaption><h3>Called a supernova on the first labelled night</h3>Share of each group. Classifier: CATS, run by the Fink broker.</figcaption>
+      <div id="first"></div>
+    </figure>
+    <figure>
+      <figcaption><h3>What the label is worth, night by night</h3>How many times more often real supernovae get the label than quasars do. At 1 it tells you nothing. Bars are 95% ranges.</figcaption>
+      <div id="worth"></div>
+      <details><summary>All the numbers, including brightness bands and stars</summary><div class="scroll" id="worth-table"></div></details>
+    </figure>
+  </div>
+</div></section>
+
+<section class="pink"><div class="in">
+  <div class="huge">{{still_percent}}</div>
+  <p class="answer" style="max-width:32em">{{still_sentence}}</p>
+</div></section>
+
+<section><div class="in split">
+  <div>
+    <h2>{{q2_heading}}</h2>
+    <p class="answer">{{q2_answer}}</p>
+    <p>{{q2_supernovae}}</p>
+    <p>Some labels ended only because Fink updated its software that night. Those are counted apart, because the update may be the cause and not the object. By night {{q2_night}} that was {{q2_update}} of the quasars.</p>
+  </div>
+  <figure>
+    <figcaption><h3>Labels the classifier took back</h3>Share of "supernova" labels dropped after each labelled night, with the software unchanged. Shading is the 95% range.</figcaption>
+    <div class="key"><span><i style="background:var(--qso)"></i>Quasars (label was wrong)</span><span><i style="background:var(--sn)"></i>Supernovae (label was right)</span></div>
+    <div id="drop"></div>
+    <details><summary>The numbers behind the chart</summary><div class="scroll" id="drop-table"></div></details>
+  </figure>
+</div></section>
+
+<section class="black"><div class="in">
+  <h2>One quasar, {{example_nights}} nights</h2>
+  <p class="answer" style="max-width:34em">Yellow means the classifier called it a supernova that night. Catalogues list it as a quasar.</p>
+  <ol class="blocks" id="story"></ol>
+  <p>Chosen by a rule, not by hand: of all quasars first called supernovae, this one has labels on the most nights. Rubin object {{example_id}}. Numbers are days since the first label.</p>
+</div></section>
+
+<section><div class="in split">
+  <h2>{{predict_heading}}</h2>
+  <div><p class="answer" style="margin-top:0">{{predict_answer}}</p>{{predict_detail}}</div>
+</div></section>
+
+<section class="blue"><div class="in">
+  <h2>How it runs</h2>
+  <ol class="steps">
+    <li><strong>Collect</strong>Python asks Fink for new supernovae, the known quasars and stars around them, and a seventh of everything already followed.</li>
+    <li><strong>Store</strong>Each refresh replaces an object's whole history, so a missed day repairs itself within a week.</li>
+    <li><strong>Check</strong>dbt and DuckDB build the tables. If a test fails, this page is not updated.</li>
+    <li><strong>Publish</strong>The results and this page are rebuilt from the tables. No number here is typed by hand.</li>
+  </ol>
+  <h3>Latest runs</h3>
+  <div class="scroll" id="runs"></div>
+</div></section>
+
+<section><div class="in">
+  <h2>What this can't tell you</h2>
+  <ul class="limits">
+    <li><strong>Most followed objects are not used.</strong>An object counts only if it was brighter than usual at its first label, and that label did not come from Fink's earliest software. That leaves {{used}} of {{followed}}.</li>
+    <li><strong>It is not a fair race on brightness.</strong>The supernovae here are typically {{mag_gap}} magnitudes brighter than the quasars, because bright ones are easier to confirm. Matching each supernova to a similar quasar left only 19 pairs, too few to use. The table above repeats the comparison inside two brightness bands instead.</li>
+    <li><strong>These quasars were already known.</strong>Fink also matches alerts to quasar catalogues, so its users can filter these out. They stand in for the quasars that nobody has catalogued yet.</li>
+    <li><strong>Later nights cover fewer objects.</strong>Night 5 includes only objects that were labelled on five nights, and those may differ from the rest.</li>
+    <li><strong>A few "quasars" may hide something else.</strong>An active galaxy can also host a supernova. If nobody confirmed it, it is counted here as a wrong label.</li>
+    <li><strong>One classifier, one year.</strong>Rubin and Fink are both new, and the software changed several times in 2026.</li>
+  </ul>
+</div></section>
+
+<footer><div class="in">
+  <p><strong>Made by <a href="https://github.com/abhinav343">Abhinav Gupta</a>.</strong></p>
+  <p>This work was developed within the Fink community and made use of the Fink resources. Fink is supported by LSST-France and CNRS/IN2P3. <a href="https://doi.org/10.1093/mnras/staa3602">Möller et al. 2021</a>.</p>
+  <p>Alerts: Vera C. Rubin Observatory. True types: Transient Name Server, Milliquas and Gaia DR3. Related work: <a href="https://arxiv.org/abs/2604.23792">arXiv 2604.23792</a> on classification histories, and the metaDEBASS and rubin-alert-monitor projects.</p>
+</div></footer>
+<div id="tip" role="status"></div>
+<script id="data" type="application/json">{{data}}</script>
+<script>
+const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+const C={supernova:"#D6006C",quasar:"#1B3DFF",star:"#C25A00"},NAME={supernova:"Real supernovae",quasar:"Known quasars",star:"Known stars"};
+const pct=v=>Math.round(v*100)+"%",tip=$("tip");
+const NS="http://www.w3.org/2000/svg";
+function el(p,t,a={},s){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;p.append(e);return e}
+function svg(id,w,h,label){const s=el($(id),"svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":label});return s}
+function show(e,text){tip.textContent=text;tip.style.opacity=1;const w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-w-8))+"px";tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-14)+"px"}
+const hide=()=>tip.style.opacity=0;
+function hover(n,text){n.addEventListener("pointermove",e=>show(e,text));n.addEventListener("pointerleave",hide)}
+function table(id,head,rows){const t=document.createElement("table"),r=t.createTHead().insertRow();head.forEach(h=>{const c=document.createElement("th");c.scope="col";c.textContent=h;r.append(c)});const b=t.createTBody();rows.forEach(x=>{const q=b.insertRow();x.forEach(v=>q.insertCell().textContent=v)});$(id).append(t)}
+const small=matchMedia("(max-width:860px)").matches,W=small?400:660;
+
+(function first(){
+  const kinds=["supernova","quasar","star"].filter(k=>D.counts[k]),s=svg("first",W,kinds.length*62,"Share of each group called a supernova on the first labelled night"),L=150,R=W-54;
+  kinds.forEach((k,i)=>{const c=D.counts[k],v=c.first_sn_like/c.objects,y=i*62+16,w=(R-L)*v;
+    el(s,"text",{x:0,y:y+17,class:"strong"},NAME[k]);
+    el(s,"path",{d:`M${L} ${y}h${w-4}a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h${4-w}z`,fill:C[k]});
+    el(s,"text",{x:L+w+9,y:y+18,class:"strong"},pct(v));
+    hover(el(s,"rect",{x:0,y:y-14,width:W,height:54,fill:"transparent"}),`${NAME[k]}\n${c.first_sn_like} of ${c.objects} called a supernova`)})
+})();
+
+(function worth(){
+  const rules=["CATS says supernova-like","Both, at Fink's cuts"],title=["Any “supernova” label from CATS","Only high scores from both classifiers"];
+  const all=D.evidence.filter(e=>e.compared_with=="quasar"&&e.brightness=="all"&&e.ratio!=null&&rules.includes(e.rule));
+  const top=Math.max(3,...all.map(e=>e.high)),L=78,R=W-52,x=v=>L+(R-L)*Math.log(v/.8)/Math.log(top/.8);
+  const groups=rules.map(r=>all.filter(e=>e.rule==r)),H=groups.reduce((a,g)=>a+g.length*34+52,0)+26,s=svg("worth",W,H,"Evidence ratio against quasars by night");
+  [1,1.5,2,3].filter(v=>v<=top).forEach(v=>{el(s,"line",v==1?{x1:x(v),x2:x(v),y1:20,y2:H-26,stroke:"#55555F","stroke-width":1.5,"stroke-dasharray":"6 4"}:{x1:x(v),x2:x(v),y1:20,y2:H-26,stroke:"#D9D9DE"});el(s,"text",{x:x(v),y:H-6,"text-anchor":"middle",class:"dim"},v==1?"1 = nothing":v+"×")});
+  let y=18;groups.forEach((g,i)=>{const bg=el(s,"rect",{x:0,y:y-16,width:W,height:24,fill:"#fff"});el(s,"text",{x:0,y,class:"strong"},title[i]);y+=30;
+    g.forEach(e=>{el(s,"text",{x:0,y:y+5},"Night "+e.night);
+      el(s,"line",{x1:x(e.low),x2:x(e.high),y1:y,y2:y,stroke:"#0B0B0F","stroke-width":2,"stroke-linecap":"round"});
+      el(s,"circle",{cx:x(e.ratio),cy:y,r:6,fill:"#0B0B0F",stroke:"#fff","stroke-width":2});
+      el(s,"text",{x:W,y:y+5,"text-anchor":"end",class:"strong"},e.ratio.toFixed(2)+"×");
+      hover(el(s,"rect",{x:0,y:y-17,width:W,height:34,fill:"transparent"}),`Night ${e.night}: ${e.ratio.toFixed(2)}× (${e.low.toFixed(2)} to ${e.high.toFixed(2)})\nSupernovae with label: ${e.supernovae_yes} of ${e.supernovae}\nQuasars with label: ${e.others_yes} of ${e.others}`);y+=34});y+=22});
+  const n={"CATS says supernova-like":"CATS label","SuperNNova score 0.5 or more":"SuperNNova 0.5+","Both, at Fink's cuts":"Both: CATS 0.9+, SuperNNova 0.7+"};
+  table("worth-table",["Rule","Night","Magnitude","Against","Supernovae","Others","Worth","95% range"],D.evidence.filter(e=>e.ratio!=null).map(e=>[n[e.rule],e.night,e.brightness,e.compared_with+"s",`${e.supernovae_yes}/${e.supernovae}`,`${e.others_yes}/${e.others}`,e.ratio.toFixed(2)+"×",`${e.low.toFixed(2)} to ${e.high.toFixed(2)}`]))
+})();
+
+(function drop(){
+  const kinds=["quasar","supernova"].filter(k=>D.duration[k]),H=390,s=svg("drop",W,H,"Share of supernova labels dropped after each labelled night"),L=48,R=W-58,T=14,B=H-52;
+  const last=Math.max(...kinds.map(k=>D.duration[k].curve.length)),top=Math.ceil(Math.max(...kinds.flatMap(k=>D.duration[k].curve.map(c=>c.mind_high)))*10)/10;
+  const x=n=>L+(R-L)*(n-1)/Math.max(1,last-1),y=v=>B-(B-T)*v/top;
+  for(let v=0;v<=top+1e-9;v+=.1){el(s,"line",{x1:L,x2:R,y1:y(v),y2:y(v),stroke:v?"#D9D9DE":"#0B0B0F"});el(s,"text",{x:L-9,y:y(v)+5,"text-anchor":"end",class:"dim"},pct(v))}
+  for(let n=1;n<=last;n+=last>12?2:1)el(s,"text",{x:x(n),y:B+23,"text-anchor":"middle",class:"dim"},n);
+  el(s,"text",{x:(L+R)/2,y:H-4,"text-anchor":"middle",class:"dim"},"Night with a label");
+  const step=(c,f)=>c.map((p,i)=>i?`H${x(p.night)}V${y(p[f])}`:`M${x(p.night)} ${y(p[f])}`).join("");
+  const back=(c,f)=>c.slice().reverse().map((p,i,r)=>i?`V${y(p[f])}H${x(p.night)}`:`L${x(p.night)} ${y(p[f])}`).join("");
+  kinds.forEach(k=>{const c=D.duration[k].curve,e=c[c.length-1];
+    el(s,"path",{d:step(c,"mind_high")+back(c,"mind_low")+"Z",fill:C[k],"fill-opacity":.1});
+    el(s,"path",{d:step(c,"mind"),fill:"none",stroke:C[k],"stroke-width":2,"stroke-linejoin":"round"});
+    el(s,"circle",{cx:x(e.night),cy:y(e.mind),r:5,fill:C[k],stroke:"#fff","stroke-width":2});
+    el(s,"text",{x:x(e.night)+10,y:y(e.mind)+5,class:"strong"},pct(e.mind))});
+  const line=el(s,"line",{y1:T,y2:B,stroke:"#0B0B0F",opacity:0}),hit=el(s,"rect",{x:L-10,y:T,width:R-L+20,height:B-T,fill:"transparent"});
+  hit.addEventListener("pointermove",e=>{const b=s.getBoundingClientRect(),n=Math.max(1,Math.min(last,Math.round(1+((e.clientX-b.left)*W/b.width-L)/(R-L)*(last-1))));line.setAttribute("x1",x(n));line.setAttribute("x2",x(n));line.setAttribute("opacity",.5);
+    show(e,`Night ${n}\n`+kinds.map(k=>{const p=D.duration[k].curve[n-1];return p?`${NAME[k]}: ${pct(p.mind)} dropped (${p.at_risk} still followed)`:`${NAME[k]}: too few left`}).join("\n"))});
+  hit.addEventListener("pointerleave",()=>{hide();line.setAttribute("opacity",0)});
+  const t=(v,a,b)=>`${pct(v)} (${pct(a)} to ${pct(b)})`;
+  table("drop-table",["Group","Night","Still followed","Taken back","Ended by software update"],["quasar","star","supernova"].filter(k=>D.duration[k]).flatMap(k=>D.duration[k].curve.map(p=>[NAME[k],p.night,p.at_risk,t(p.mind,p.mind_low,p.mind_high),t(p.update,p.update_low,p.update_high)])))
+})();
+
+if(D.example)D.example.nights.forEach(n=>{const l=document.createElement("li");l.textContent=n.days_since_first;if(n.is_sn_like)l.className="yes";const t=`Day ${n.days_since_first}: ${n.is_sn_like?"called a supernova":"called something else"}`;l.setAttribute("aria-label",t);hover(l,t);$("story").append(l)});
+table("runs",["Day","Objects updated","Alerts received","Requests that failed"],D.runs.slice(-7).reverse().map(r=>[r.day,r.objects_updated.toLocaleString("en"),r.alerts_received.toLocaleString("en"),`${r.failed_requests} of ${r.requests}`]));
+</script>
+</body>
+</html>

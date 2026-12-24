@@ -9,6 +9,7 @@ import pandas as pd
 
 from label_trust.analysis import evidence_table, incidence_with_range, label_endings
 from label_trust.ingest import read_runs
+from label_trust.page import render
 from label_trust.predict import evaluate, night_rows, split_by_date
 from label_trust.warehouse import read
 
@@ -120,6 +121,7 @@ def main() -> None:
     out = once(options.store, out, runs[-1]["day"])
     options.out.parent.mkdir(parents=True, exist_ok=True)
     options.out.write_text(json.dumps(out, indent=1, allow_nan=False), encoding="utf-8")
+    options.out.with_name("index.html").write_text(render(out), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("counts", "labelled_nights", "versions")}))
 
 

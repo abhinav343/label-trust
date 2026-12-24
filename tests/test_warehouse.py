@@ -41,7 +41,7 @@ ROWS = [
 def store(tmp_path_factory):
     path = tmp_path_factory.mktemp("store")
     ingest._save_alerts(ROWS, path)
-    warehouse.build(path)
+    assert warehouse.build(path) == []
     return path
 
 
@@ -74,7 +74,9 @@ def test_label_changes_are_listed(store):
     assert changes.values.tolist() == [[11, 22], [22, 11]]
 
 
-def test_building_twice_keeps_one_history_row(store):
-    warehouse.build(store)
+def test_building_again_keeps_one_history_row_and_announces_new_software(store):
+    rows = history(1, [11, 11, 22, 11], ["9.5.0"] * 3 + ["99.0.0"], **Q)
+    ingest._save_alerts(rows, store)
+    assert any("known_versions" in test for test in warehouse.build(store))
     rows = warehouse.read(store, "select count(*) as n from snap_object_kind where object_id = '1'")
     assert rows["n"].item() == 1

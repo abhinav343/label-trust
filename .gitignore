@@ -17,3 +17,6 @@ wheels/
 /warehouse/logs/
 /warehouse/dbt_packages/
 /warehouse/.user.yml
+
+# Built page
+/site/

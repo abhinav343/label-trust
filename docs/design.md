@@ -62,7 +62,7 @@ All from the public Fink API, which needed no key.
 
 **It has failed if** the result is really about sky position or software version, or if you cannot explain a part of it yourself.
 
-**Fixed limits:** no spending, free tiers only. Nothing from the thesis. No files copied from rubin-alert-monitor, which has no licence.
+**Fixed limits:** no spending, free tiers only. No files copied from rubin-alert-monitor, which has no licence.
 
 ## Approaches considered
 
@@ -130,12 +130,12 @@ Fixed on 24 December 2026, before the full download was looked at. The step 1 sa
 | Step | Result |
 |---|---|
 | 1. Fair-sample check | Done: 19 pairs, so the question was widened |
-| 2. Ingest | `label_trust.ingest`: every known object refreshed weekly, safe to rerun |
-| 3. Tables | dbt models and tests in `warehouse/` |
-| 4. Analysis | Both questions, with ranges |
-| 5. Prediction | Tested once on later dates, reported either way |
-| 6. Page | Public page: both answers, one object's story, pipeline health |
-| 7. Automation | Daily GitHub Actions run, switched on when the project is published |
+| 2. Ingest | Done: `label_trust.ingest`, every known object refreshed weekly, safe to rerun |
+| 3. Tables | Done: dbt models, snapshot and 23 checks in `warehouse/` |
+| 4. Analysis | Done: both questions, with ranges |
+| 5. Prediction | Built, waiting for data: 7 of the 20 label changes it needs |
+| 6. Page | Done: `site/index.html`, built from `page/template.html` |
+| 7. Automation | Written, off until the project is published |
 
 ## Left to you
 
