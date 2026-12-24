@@ -45,7 +45,7 @@
 **You produce:** `class FinkError(Exception)` and `post(endpoint: str, payload: dict, cache_dir: Path) -> list[dict]`
 
 - [x] **Set up.** In `D:\github-projects\label-trust`: `git init`, then `uv init --package --python 3.12 --name label-trust`, `uv add requests pandas scipy`, `uv add --dev pytest`. Put `data/` and `.venv/` in `.gitignore`.
-- [ ] **Add the test** as `tests/test_fink.py`:
+- [x] **Add the test** as `tests/test_fink.py`:
 
 ```python
 import pytest
@@ -115,10 +115,10 @@ def test_gives_up_after_three_tries(monkeypatch, tmp_path):
     assert len(calls) == 3
 ```
 
-- [ ] **See it fail:** `uv run pytest tests/test_fink.py`. Expect an import error.
-- [ ] **Write `post`.** Name each saved file with a hash of the endpoint and the payload (keys sorted). Write to a temporary name and rename it, so a crash never leaves half a file. Any reply that is not a list is an error.
-- [ ] **See it pass:** the same command, 5 passed.
-- [ ] **Commit:** `add Fink client with saved replies`
+- [x] **See it fail:** `uv run pytest tests/test_fink.py`. Expect an import error.
+- [x] **Write `post`.** Name each saved file with a hash of the endpoint and the payload (keys sorted). Write to a temporary name and rename it, so a crash never leaves half a file. Any reply that is not a list is an error.
+- [x] **See it pass:** the same command, 5 passed.
+- [x] **Commit:** `add Fink client with saved replies`
 
 **Be ready to explain:** why save raw replies before cleaning them?
 
@@ -142,7 +142,7 @@ def test_gives_up_after_three_tries(monkeypatch, tmp_path):
 - If two IDs share a `tns_name`, keep only the one labelled first.
 - **After that**, drop the object if that alert is version `8.39.0` or has `r:psfFlux` of zero or less. Do not move on to a later alert, or to the supernova's other ID, because that would no longer be the first label.
 
-- [ ] **Add the test** as `tests/test_objects.py`:
+- [x] **Add the test** as `tests/test_objects.py`:
 
 ```python
 import pytest
@@ -233,8 +233,8 @@ def test_empty_input_keeps_columns():
     assert "object_id" in first_labelled([]).columns
 ```
 
-- [ ] **See it fail**, write the three functions, **see it pass:** `uv run pytest tests/test_objects.py`, 22 passed.
-- [ ] **Commit:** `add object types and first labels`
+- [x] **See it fail**, write the three functions, **see it pass:** `uv run pytest tests/test_objects.py`, 22 passed.
+- [x] **Commit:** `add object types and first labels`
 
 **Be ready to explain:** why drop an object with a bad first label instead of using its second?
 
@@ -248,7 +248,7 @@ def test_empty_input_keeps_columns():
 
 A pair is allowed when `version` and `band` are equal, the brightness gap is at most `max_mag`, and the distance on the sky is at most `max_deg`. Each object is used once.
 
-- [ ] **Add the test** as `tests/test_match.py`:
+- [x] **Add the test** as `tests/test_match.py`:
 
 ```python
 import pandas as pd
@@ -300,8 +300,8 @@ def test_decide(n, answer):
     assert decide(n) == answer
 ```
 
-- [ ] **See it fail**, write both functions, **see it pass:** `uv run pytest tests/test_match.py`, 16 passed. Use `scipy.sparse.csgraph.maximum_bipartite_matching` for the pairing. It returns -1 where there is no partner.
-- [ ] **Commit:** `add fair matching`
+- [x] **See it fail**, write both functions, **see it pass:** `uv run pytest tests/test_match.py`, 16 passed. Use `scipy.sparse.csgraph.maximum_bipartite_matching` for the pairing. It returns -1 where there is no partner.
+- [x] **Commit:** `add fair matching`
 
 **Be ready to explain:** in `test_finds_the_most_pairs`, what goes wrong if `s1` simply takes its closest control?
 
@@ -324,7 +324,7 @@ def test_decide(n, answer):
 
 `control_ids` keeps quasars and stars with `r:nDiaSources` of 2 or more. If there are more than `limit`, it takes a random sample using `seed`, never the first ones, because their order may not be random. (`n` 100 is the largest value Fink accepts. It still returned thousands of objects in testing.)
 
-- [ ] **Add the test** as `tests/test_collect.py`:
+- [x] **Add the test** as `tests/test_collect.py`:
 
 ```python
 from datetime import date
@@ -374,8 +374,8 @@ def test_control_sample_is_repeatable():
     assert set(first) != {str(i) for i in range(60)}
 ```
 
-- [ ] **See it fail**, write the functions, **see it pass:** `uv run pytest`, 47 passed in total.
-- [ ] **Commit:** `add supernova and control search`
+- [x] **See it fail**, write the functions, **see it pass:** `uv run pytest`, 47 passed in total.
+- [x] **Commit:** `add supernova and control search`
 
 ---
 
@@ -383,12 +383,12 @@ def test_control_sample_is_repeatable():
 
 **You produce:** `scripts/fair_sample.py` and `docs/step-1-result.md`
 
-- [ ] **Write the script.** Supernova IDs from 1 January 2026 to today, their alerts, their first labels. Then controls around each supernova, two searches at a time, and their first labels. Work out each control's type again from its alerts with `truth_kind`, and keep only quasars and stars. If any alert says supernova, it is not a control. If one search fails after its retries, record it and carry on.
-- [ ] **Print:** supernovae found and usable; usable supernovae by discovery year (the year in the name, since an older one is not a new object); searches that failed; controls by type; pairs at 0.5 mag and at 1.0 mag; pairs by control type and by version; the decision.
-- [ ] **Run it:** `uv run python scripts/fair_sample.py`. The searches took from 3 to 40 seconds each in testing, so allow several minutes. Because replies are saved, a second run only repeats failed searches. Run again until at most 5% have failed.
-- [ ] **Check three pairs by hand** on the Fink website: is the supernova really confirmed, and is the control really a star or quasar?
-- [ ] **Write the result:** the counts, the date, the decision, and anything odd.
-- [ ] **Commit:** `record step 1 result`
+- [x] **Write the script.** Supernova IDs from 1 January 2026 to today, their alerts, their first labels. Then controls around each supernova, two searches at a time, and their first labels. Work out each control's type again from its alerts with `truth_kind`, and keep only quasars and stars. If any alert says supernova, it is not a control. If one search fails after its retries, record it and carry on.
+- [x] **Print:** supernovae found and usable; usable supernovae by discovery year (the year in the name, since an older one is not a new object); searches that failed; controls by type; pairs at 0.5 mag and at 1.0 mag; pairs by control type and by version; the decision.
+- [x] **Run it:** `uv run python scripts/fair_sample.py`. The searches took from 3 to 40 seconds each in testing, so allow several minutes. Because replies are saved, a second run only repeats failed searches. Run again until at most 5% have failed.
+- [x] **Check three pairs by hand** on the Fink website: is the supernova really confirmed, and is the control really a star or quasar?
+- [x] **Write the result:** the counts, the date, the decision, and anything odd.
+- [x] **Commit:** `record step 1 result`
 
 **The rule, fixed before seeing the answer:** the decision uses pairs within **0.5 mag**. The 1.0 mag count is only for information. If 0.5 gives 35 pairs and 1.0 gives 60, the answer is still "no-model".
 
