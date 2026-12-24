@@ -11,7 +11,7 @@ The first question has few supernovae and no fair brightness match, so it is rep
 
 **Why it matters.** The Rubin Observatory sends out far more alerts than telescopes can follow up. Acting on a wrong label wastes telescope time. The same problem exists wherever an early automatic flag gets revised later, such as fraud alerts or fault warnings.
 
-**Why this project.** It should show data engineering (a pipeline that runs every day and is tested) and data science (honest inference with small, biased samples) in one piece of work that you can explain in an interview.
+**What it covers.** Data engineering, as a pipeline that runs every day and is tested, and data science, as honest inference with small, biased samples.
 
 ## What is already out there
 
@@ -56,11 +56,11 @@ All from the public Fink API, which needed no key.
 - A daily pipeline that recovers by itself after a failed day.
 - A clear answer, with uncertainty, to "what is this label worth on night N?"
 - A prediction that beats simple rules on later data, or a plain statement that it does not.
-- A public page a recruiter understands in a minute.
+- A public page anyone understands in a minute.
 
 **Not goals:** beating metaDEBASS, supernova subtypes, all brokers, real-time streaming.
 
-**It has failed if** the result is really about sky position or software version, or if you cannot explain a part of it yourself.
+**It has failed if** the result is really about sky position or software version.
 
 **Fixed limits:** no spending, free tiers only. No files copied from rubin-alert-monitor, which has no licence.
 
@@ -135,9 +135,4 @@ Fixed on 24 December 2026, before the full download was looked at. The step 1 sa
 | 4. Analysis | Done: both questions, with ranges |
 | 5. Prediction | Built, waiting for data: 7 of the 20 label changes it needs |
 | 6. Page | Done: `site/index.html`, built from `page/template.html` |
-| 7. Automation | Written, off until the project is published |
-
-## Left to you
-
-- The project's public name ("Label Trust" is a placeholder).
-- The look of the page, decided at step 7.
+| 7. Automation | On: a daily GitHub Actions run |

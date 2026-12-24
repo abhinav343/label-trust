@@ -1,5 +1,7 @@
 # Label Trust
 
+**[See the live page](https://abhinav343.github.io/label-trust/)**, updated daily.
+
 When software says a new object in the sky is a supernova, should you believe it? And when it is wrong, how long does the wrong label last?
 
 Every night the Rubin Observatory flags things that changed in the sky. Brokers such as [Fink](https://fink-broker.org/) run classifiers on them. This project follows objects whose real type is already known, and checks the classifier's answers against it, night by night.

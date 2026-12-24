@@ -42,7 +42,7 @@
 
 ## Task 1: Download safely
 
-**You produce:** `class FinkError(Exception)` and `post(endpoint: str, payload: dict, cache_dir: Path) -> list[dict]`
+**Produces:** `class FinkError(Exception)` and `post(endpoint: str, payload: dict, cache_dir: Path) -> list[dict]`
 
 - [x] **Set up.** In `D:\github-projects\label-trust`: `git init`, then `uv init --package --python 3.12 --name label-trust`, `uv add requests pandas scipy`, `uv add --dev pytest`. Put `data/` and `.venv/` in `.gitignore`.
 - [x] **Add the test** as `tests/test_fink.py`:
@@ -126,7 +126,7 @@ def test_gives_up_after_three_tries(monkeypatch, tmp_path):
 
 ## Task 2: Decide what each object is
 
-**You produce, in `objects.py`:**
+**Produces, in `objects.py`:**
 - `truth_kind(row: dict) -> str | None` gives `"supernova"`, `"quasar"`, `"star"` or `None`
 - `ab_mag(flux_njy: float) -> float`, which is `31.4 - 2.5 * log10(flux)`
 - `first_labelled(rows: list[dict]) -> pd.DataFrame`, one row per object, columns `object_id, tns_name, mjd, ra, dec, band, mag, version, cats_class, cats_score, snn_score`
@@ -242,7 +242,7 @@ def test_empty_input_keeps_columns():
 
 ## Task 3: Pair them fairly
 
-**You produce, in `match.py`:**
+**Produces, in `match.py`:**
 - `match_pairs(sn: pd.DataFrame, controls: pd.DataFrame, max_mag: float, max_deg: float = 0.5) -> pd.DataFrame` with columns `sn_id, control_id`. Both inputs are tables from `first_labelled`.
 - `decide(pairs: int) -> str` gives `"full"` at 40 or more, `"no-model"` at 20 to 39, `"rethink"` below 20
 
@@ -309,7 +309,7 @@ def test_decide(n, answer):
 
 ## Task 4: Choose what to download
 
-**You produce, in `collect.py`** (each takes `post`, a function `(endpoint, payload) -> list[dict]`, so tests need no internet):
+**Produces, in `collect.py`** (each takes `post`, a function `(endpoint, payload) -> list[dict]`, so tests need no internet):
 - `supernova_ids(post, start: date, end: date) -> list[str]`
 - `alerts_for(post, ids: list[str]) -> list[dict]`
 - `control_ids(post, ra: float, dec: float, limit: int = 60, seed: int = 0) -> list[str]`
@@ -381,7 +381,7 @@ def test_control_sample_is_repeatable():
 
 ## Task 5: Run it and decide
 
-**You produce:** `scripts/fair_sample.py` and `docs/step-1-result.md`
+**Produces:** `scripts/fair_sample.py` and `docs/step-1-result.md`
 
 - [x] **Write the script.** Supernova IDs from 1 January 2026 to today, their alerts, their first labels. Then controls around each supernova, two searches at a time, and their first labels. Work out each control's type again from its alerts with `truth_kind`, and keep only quasars and stars. If any alert says supernova, it is not a control. If one search fails after its retries, record it and carry on.
 - [x] **Print:** supernovae found and usable; usable supernovae by discovery year (the year in the name, since an older one is not a new object); searches that failed; controls by type; pairs at 0.5 mag and at 1.0 mag; pairs by control type and by version; the decision.
@@ -392,6 +392,6 @@ def test_control_sample_is_repeatable():
 
 **The rule, fixed before seeing the answer:** the decision uses pairs within **0.5 mag**. The 1.0 mag count is only for information. If 0.5 gives 35 pairs and 1.0 gives 60, the answer is still "no-model".
 
-**What to expect:** a trial of these rules on 24 December found 122 usable supernovae, with duplicates removed. If you get fewer than 80 or more than 200, look for a mistake before trusting the count. How many can be paired is not known yet.
+**What to expect:** a trial of these rules on 24 December found 122 usable supernovae, with duplicates removed. If there are fewer than 80 or more than 200, look for a mistake before trusting the count. How many can be paired is not known yet.
 
 **A warning sign:** if nearly all controls are stars or nearly all are quasars, say so in the result. The later findings would then apply only to that type.
