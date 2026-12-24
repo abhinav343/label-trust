@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-RESAMPLES = 2000
+DRAWS = 20000
 REASONS = ("mind", "update")
 
 RULES = {
@@ -18,17 +18,15 @@ def evidence_ratio(real: np.ndarray, other: np.ndarray, seed: int = 0):
     """Share of real objects with the label over the share of others with it.
 
     Half a count is added to each side, so an empty group cannot divide by zero.
-    Returns the ratio and its 95% range from resampling objects.
+    Returns the ratio and its 95% range.
     """
-    def ratio(hits_real, hits_other):
-        return ((hits_real + 0.5) / (len(real) + 1)) / ((hits_other + 0.5) / (len(other) + 1))
-
-    rng = np.random.default_rng(seed)
-    # Resampling yes/no outcomes with replacement is a binomial draw.
-    draws = ratio(rng.binomial(len(real), np.mean(real), RESAMPLES),
-                  rng.binomial(len(other), np.mean(other), RESAMPLES))
-    low, high = np.percentile(draws, [2.5, 97.5])
-    return float(ratio(np.sum(real), np.sum(other))), float(low), float(high)
+    yes, no = np.array([np.sum(real), np.sum(other)]), np.array([np.sum(~real), np.sum(~other)])
+    share = (yes + 0.5) / (yes + no + 1)
+    # Draw each true share from what the counts allow (Jeffreys). Resampling the
+    # objects would give a range of zero width whenever everyone has the label.
+    draws = np.random.default_rng(seed).beta(yes + 0.5, no + 0.5, size=(DRAWS, 2))
+    low, high = np.percentile(draws[:, 0] / draws[:, 1], [2.5, 97.5])
+    return float(share[0] / share[1]), float(low), float(high)
 
 
 def cumulative_incidence(last_night, reason) -> pd.DataFrame:

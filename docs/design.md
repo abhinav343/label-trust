@@ -108,7 +108,7 @@ Fixed on 24 December 2026, before the full download was looked at. The step 1 sa
 
 **Who is counted.** Objects whose first labelled alert is usable: positive flux, and not software version 8.39.0. Each object has one label per night, the last one. "Night 3" means the third night with a label.
 
-**Question 1: evidence ratio.** The share of supernovae with the label divided by the share of quasars (or stars) with it, on nights 1, 2, 3 and 5. A ratio of 1 means the label tells you nothing. Ranges come from resampling objects 2,000 times. It is repeated inside two brightness bands (20 to 21.5, and 21.5 to 23), because the supernovae are brighter.
+**Question 1: evidence ratio.** The share of supernovae with the label divided by the share of quasars (or stars) with it, on nights 1, 2, 3 and 5. A ratio of 1 means the label tells you nothing. Ranges are 95% intervals drawn from each group's possible true share (Jeffreys). It is repeated inside two brightness bands (20 to 21.5, and 21.5 to 23), because the supernovae are brighter.
 
 **Question 2: time until the label changes.**
 - *Changed its mind:* the label stops being "supernova-like" while the software version stays the same.
@@ -121,6 +121,9 @@ Fixed on 24 December 2026, before the full download was looked at. The step 1 sa
 - Split by date, 70% then 30%. An object used in training is never in the test.
 - Compared with a constant rate, and with a "cheat" model that sees only sky position and date.
 - It counts as a success only if its log loss beats both, with 95% ranges that exclude zero. Otherwise the page says it failed.
+- It is scored once, on the first day the test period holds at least 20 label changes, and that answer is kept.
+
+**Changes made after seeing the full data, 24 December 2026.** The ranges for question 1 first came from resampling objects, which gave a width of zero when every object in a group had the label. The minimum of 20 label changes was already in the code but not written here. The first full run had 7, so the prediction is waiting for data.
 
 ## Build steps
 

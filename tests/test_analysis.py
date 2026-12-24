@@ -19,6 +19,12 @@ def test_ratio_when_the_label_is_informative():
     assert low > 1
 
 
+def test_range_is_honest_when_everyone_has_the_label():
+    # 12 out of 12 does not prove that the true share is 100%.
+    ratio, low, high = evidence_ratio(np.array([True] * 12), np.array([True] * 37))
+    assert low < 0.95 < 1 < high
+
+
 def test_incidence_without_unfinished_objects_is_a_plain_share():
     curve = cumulative_incidence([2, 2, 3, 4], ["mind", "update", "mind", "mind"])
     assert curve.loc[2, "mind"] == pytest.approx(0.25)

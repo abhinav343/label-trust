@@ -56,15 +56,15 @@ def _duration(history: pd.DataFrame) -> dict:
     return result
 
 
-def _prediction(history: pd.DataFrame, nights: pd.DataFrame) -> dict | None:
+def _prediction(history: pd.DataFrame, nights: pd.DataFrame) -> dict:
     wrong = history[history["first_is_sn_like"] & history["kind"].isin(["quasar", "star"])]
     rows = night_rows(nights[nights["object_id"].isin(wrong["object_id"])])
-    if rows.empty:
-        return None
-    train, test = split_by_date(rows)
-    if min(train["ends_next"].sum(), test["ends_next"].sum()) < SMALLEST_TEST:
-        return None
-    return evaluate(rows)
+    train, test = split_by_date(rows) if len(rows) else (rows, rows)
+    changes = {"changes_in_training": int(train["ends_next"].sum()),
+               "changes_in_test": int(test["ends_next"].sum()), "changes_needed": SMALLEST_TEST}
+    if min(changes["changes_in_training"], changes["changes_in_test"]) < SMALLEST_TEST:
+        return {"ready": False, **changes}
+    return {"ready": True, **changes, **evaluate(rows)}
 
 
 def _example(history: pd.DataFrame, nights: pd.DataFrame) -> dict | None:
@@ -95,13 +95,29 @@ def results(history: pd.DataFrame, nights: pd.DataFrame, runs: list[dict]) -> di
     })
 
 
+def once(store: Path, out: dict, day: str) -> dict:
+    """Score the prediction the first day there is enough data, then keep that answer.
+
+    Scoring again every day would give a weak model many chances to look good.
+    """
+    path = Path(store) / "prediction.json"
+    if path.exists():
+        return {**out, "prediction": json.loads(path.read_text(encoding="utf-8"))}
+    if not out["prediction"]["ready"]:
+        return out
+    prediction = {"scored_on": day, **out["prediction"]}
+    path.write_text(json.dumps(prediction, indent=1), encoding="utf-8")
+    return {**out, "prediction": prediction}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store", type=Path, default=Path("data/store"))
     parser.add_argument("--out", type=Path, default=Path("site/results.json"))
     options = parser.parse_args()
-    out = results(read(options.store, HISTORY), read(options.store, NIGHTS),
-                  read_runs(options.store))
+    runs = read_runs(options.store)
+    out = results(read(options.store, HISTORY), read(options.store, NIGHTS), runs)
+    out = once(options.store, out, runs[-1]["day"])
     options.out.parent.mkdir(parents=True, exist_ok=True)
     options.out.write_text(json.dumps(out, indent=1, allow_nan=False), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("counts", "labelled_nights", "versions")}))

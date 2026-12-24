@@ -2,7 +2,7 @@ import json
 
 import numpy as np
 import pandas as pd
-from label_trust.report import results
+from label_trust.report import once, results
 
 
 def made_up(objects=240, seed=3):
@@ -51,7 +51,23 @@ def test_example_is_chosen_by_rule_not_by_hand():
 
 def test_too_little_data_gives_no_prediction():
     history, nights = made_up(objects=12)
-    assert results(history, nights, [])["prediction"] is None
+    prediction = results(history, nights, [])["prediction"]
+    assert prediction["ready"] is False
+    assert prediction["changes_in_test"] < prediction["changes_needed"] == 20
+
+
+def test_prediction_is_scored_only_once(tmp_path):
+    history, nights = made_up()
+    first = once(tmp_path, results(history, nights, []), "2026-12-24")
+    later_history, later_nights = made_up(seed=4)
+    later = once(tmp_path, results(later_history, later_nights, []), "2026-12-25")
+    assert first["prediction"]["scored_on"] == "2026-12-24"
+    assert later["prediction"] == first["prediction"]
+
+
+def test_waiting_is_not_kept_as_the_answer(tmp_path):
+    once(tmp_path, results(*made_up(objects=12), []), "2026-12-24")
+    assert once(tmp_path, results(*made_up(), []), "2026-12-25")["prediction"]["ready"] is True
 
 
 def test_no_scores_from_fink_are_published():
