@@ -11,3 +11,9 @@ wheels/
 
 # Downloaded data
 /data/
+
+# dbt
+/warehouse/target/
+/warehouse/logs/
+/warehouse/dbt_packages/
+/warehouse/.user.yml

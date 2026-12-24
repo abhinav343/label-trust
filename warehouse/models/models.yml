@@ -1,0 +1,34 @@
+version: 2
+models:
+  - name: stg_alerts
+    description: One row per alert.
+    columns:
+      - {name: object_id, data_tests: [not_null]}
+      - {name: mjd, data_tests: [not_null]}
+      - name: cats_class
+        description: 11 SN-like, 12 fast, 13 long, 21 periodic, 22 non-periodic (AGN).
+        data_tests: [{accepted_values: {arguments: {values: [11, 12, 13, 21, 22], quote: false}}}]
+      - name: science_version
+        data_tests:
+          - relationships:
+              arguments: {to: ref('known_versions'), field: science_version}
+              config: {severity: warn}
+  - name: dim_object
+    description: What each object really is.
+    columns:
+      - {name: object_id, data_tests: [unique, not_null]}
+      - name: kind
+        data_tests: [{accepted_values: {arguments: {values: [supernova, other, quasar, star, unknown]}}}]
+  - name: int_label_night
+    description: Last label of each night for each object.
+    columns:
+      - {name: object_id, data_tests: [{relationships: {arguments: {to: ref('dim_object'), field: object_id}}}]}
+  - name: fct_label_change
+    description: Every change of label between two labelled nights.
+  - name: mart_object_history
+    description: What became of each object's first label.
+    columns:
+      - {name: object_id, data_tests: [unique, not_null]}
+      - {name: first_mag, data_tests: [not_null]}
+      - name: outcome
+        data_tests: [{accepted_values: {arguments: {values: ['never sn-like', 'still sn-like', 'software update', 'changed its mind']}}}]

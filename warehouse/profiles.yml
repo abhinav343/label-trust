@@ -1,0 +1,7 @@
+label_trust:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('LABEL_TRUST_DB', '../data/store/warehouse.duckdb') }}"
+      threads: 2

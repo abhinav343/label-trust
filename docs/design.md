@@ -1,10 +1,13 @@
 # Label Trust: design
 
-Status: approved 24 December 2026. Nothing is built yet.
+Status: approved 24 December 2026. Changed the same day after step 1 found only 19 fairly matched pairs (see [step-1-result.md](step-1-result.md)).
 
-## The question
+## The two questions
 
-When an automatic classifier says a new object in the sky is a supernova, how much should you believe it, and how does that change night by night?
+1. **Is a "supernova" label worth believing?** How much more often do real supernovae get it than known quasars and stars?
+2. **How long do false alarms last?** When a known quasar or star is called a supernova, how many nights until the label changes, and can that be predicted?
+
+The first question has few supernovae and no fair brightness match, so it is reported as a description with its limits. The second has thousands of known quasars and stars, and gets the full analysis.
 
 **Why it matters.** The Rubin Observatory sends out far more alerts than telescopes can follow up. Acting on a wrong label wastes telescope time. The same problem exists wherever an early automatic flag gets revised later, such as fraud alerts or fault warnings.
 
@@ -16,6 +19,7 @@ When an automatic classifier says a new object in the sky is a supernova, how mu
 |---|---|---|
 | metaDEBASS (trivialTZ/rubin_hackathon) | Learns how far to trust each classifier after 3, 5 and 10 detections, and combines them | Closest in method. This project measures and explains trust instead of building the best classifier |
 | arXiv 2604.23792 | Studies classification histories on simulated data | This uses real Rubin alerts |
+| arXiv 2510.12932 | Reports supernova and quasar contamination in Rubin candidate lists | This measures how long each false alarm lasts |
 | caliperforge/rubin-alert-monitor | Checks several brokers' labels every day | This follows the same object through time |
 
 The exact combination was not found in searches on 24 December 2026. The field is busy, so the README should say "I could not find", never "first" or "unique". Credit all three.
@@ -51,7 +55,7 @@ All from the public Fink API, which needed no key.
 **Goals**
 - A daily pipeline that recovers by itself after a failed day.
 - A clear answer, with uncertainty, to "what is this label worth on night N?"
-- A model that beats simple rules on later data, or a plain statement that it does not.
+- A prediction that beats simple rules on later data, or a plain statement that it does not.
 - A public page a recruiter understands in a minute.
 
 **Not goals:** beating metaDEBASS, supernova subtypes, all brokers, real-time streaming.
@@ -89,7 +93,7 @@ Fink API -> raw Parquet, one file per night -> dbt + DuckDB -> model -> static p
 | `snap_object_truth` | object and period | dbt snapshot: confirmed types and catalogue matches can change later |
 | `int_label_night` | object and night | Last label of the night, scores, software version, nights since first alert |
 | `fct_label_change` | change of label | Old and new label, and whether the software version changed too |
-| `mart_trust_by_night` | classifier, night, version group | Counts, evidence ratio and its range |
+| `mart_object_history` | object | First label, nights followed, how and when the label ended |
 
 **Tests that must pass before publishing:** unique alert keys; every label code known; no night missing without a logged reason; a new software version raises a warning; rerunning a day changes nothing.
 
@@ -97,30 +101,35 @@ Fink API -> raw Parquet, one file per night -> dbt + DuckDB -> model -> static p
 
 ## The data science
 
-1. **Evidence ratio by night.** How often real supernovae get the label, divided by how often non-supernovae get it. 1 means the label tells you nothing. Unlike accuracy, it does not depend on how common supernovae are in the sample. Ranges come from resampling whole objects, not alerts.
-2. **Fair comparison.** Same software versions, then matched on sky field, brightness and number of detections. Report before and after matching.
-3. **Time until a label settles.** Survival analysis, because many objects are still being watched and their final label is unknown.
-4. **Trust model.** The chance an object is a supernova, using only what was known by night N. Start with logistic regression, then try gradient boosting.
-   - Inputs: scores so far, how much they have moved, number of label changes, brightness trend, nights seen.
-   - Test on later months than the training data, with no object in both.
-   - Compare with the raw label, Fink's two-score rule, and a **"cheat" model that sees only sky position and date**. If the cheat model does as well, the result is not real.
-   - Check calibration: of the objects given 70%, about 70% should be supernovae. This holds only for the sample's mix, so also show results for a realistic, much lower share of supernovae.
+Fixed on 24 December 2026, before the full download was looked at. The step 1 sample had already been seen, and it is part of the full data, so this is a plan made in advance but not a blind one.
+
+**Who is counted.** Objects whose first labelled alert is usable: positive flux, and not software version 8.39.0. Each object has one label per night, the last one. "Night 3" means the third night with a label.
+
+**Question 1: evidence ratio.** The share of supernovae with the label divided by the share of quasars (or stars) with it, on nights 1, 2, 3 and 5. A ratio of 1 means the label tells you nothing. Ranges come from resampling objects 2,000 times. It is repeated inside two brightness bands (20 to 21.5, and 21.5 to 23), because the supernovae are brighter.
+
+**Question 2: time until the label changes.**
+- *Changed its mind:* the label stops being "supernova-like" while the software version stays the same.
+- *Software update:* the label stops on a night when the version also changed. This is counted separately, as a competing reason.
+- *Still wrong:* neither has happened yet. These objects are kept as unfinished, not dropped.
+- The result is the share of false alarms ended by each reason after each night (cumulative incidence). The same curve for real supernovae shows how often a right label is lost.
+
+**Prediction.** On each night that a false alarm is still standing: will the label change at the next labelled night?
+- Inputs known that night: both scores and how they have moved, brightness and its trend, band, nights and days so far.
+- Split by date, 70% then 30%. An object used in training is never in the test.
+- Compared with a constant rate, and with a "cheat" model that sees only sky position and date.
+- It counts as a success only if its log loss beats both, with 95% ranges that exclude zero. Otherwise the page says it failed.
 
 ## Build steps
 
-Each step ends in something that can be shown, and is reviewed before the next.
-
-| Step | You build | Done when |
-|---|---|---|
-| 1. **Fair-sample check** | A script that pairs each supernova with a known star or quasar nearby, on the same version, band and brightness, and counts the pairs | You have the count, and the decision below is made |
-| 2. Ingest | Pull one night, save Parquet, safe to rerun | Two runs give the same file |
-| 3. Tables | dbt staging, night labels, changes, tests | `dbt build` passes; one object checked by hand |
-| 4. First result | Evidence ratio by night, with ranges | You can explain the chart without notes |
-| 5. Automation | Daily GitHub Actions run, backfill, failure alert | Seven days in a row, including a recovered failure |
-| 6. Model | Baselines, cheat model, trust model | Tested once on held-out months, result written up either way |
-| 7. Page | Public page: the answer, one object's story, pipeline health | Someone outside astronomy can say what it found |
-
-**Decision after step 1.** Continue as designed with at least 40 matched pairs. With 20 to 39, keep steps 2 to 5 and drop the trust model until more objects are confirmed. Below 20, change the question before building further. These cut-offs are judgement calls, not calculated ones.
+| Step | Result |
+|---|---|
+| 1. Fair-sample check | Done: 19 pairs, so the question was widened |
+| 2. Ingest | `label_trust.ingest`: every known object refreshed weekly, safe to rerun |
+| 3. Tables | dbt models and tests in `warehouse/` |
+| 4. Analysis | Both questions, with ranges |
+| 5. Prediction | Tested once on later dates, reported either way |
+| 6. Page | Public page: both answers, one object's story, pipeline health |
+| 7. Automation | Daily GitHub Actions run, switched on when the project is published |
 
 ## Left to you
 

@@ -1,0 +1,5 @@
+version: 2
+seeds:
+  - name: known_versions
+    description: Fink software versions already looked at. A new one raises a warning.
+    config: {column_types: {science_version: varchar}}

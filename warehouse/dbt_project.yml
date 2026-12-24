@@ -1,0 +1,13 @@
+name: label_trust
+version: "1.0"
+profile: label_trust
+flags:
+  send_anonymous_usage_stats: false
+models:
+  label_trust:
+    staging: {+materialized: table}
+    marts: {+materialized: table}
+vars:
+  store: "../data/store"
+  # Early commissioning software whose scores behave differently.
+  skip_version: "8.39.0"
