@@ -54,8 +54,13 @@ GitHub pauses scheduled runs in a public repository after 60 days without a comm
 
 ## Data and credit
 
-Alerts come from the Vera C. Rubin Observatory through Fink. True types come from the Transient Name Server, Milliquas and Gaia DR3. No licence was found for the scores Fink adds, so this repository publishes only labels, counts and results.
+- **Alerts:** Vera C. Rubin Observatory, through the [Fink](https://fink-broker.org/) broker ([Möller et al. 2021](https://doi.org/10.1093/mnras/staa3602)).
+- **Classifiers:** CATS ([Fraga et al. 2024](https://doi.org/10.1051/0004-6361/202450370)) and SuperNNova ([Möller and de Boissière 2020](https://doi.org/10.1093/mnras/stz3312)).
+- **True types:** the [Transient Name Server](https://www.wis-tns.org/) and the teams who report to it, Milliquas ([Flesch 2023](https://doi.org/10.21105/astro.2308.01505)) and Gaia DR3 ([Gaia Collaboration 2023](https://doi.org/10.1051/0004-6361/202243940)).
+- **Related work:** [metaDEBASS](https://github.com/trivialTZ/rubin_hackathon), [rubin-alert-monitor](https://github.com/caliperforge/rubin-alert-monitor), [arXiv 2604.23792](https://arxiv.org/abs/2604.23792) and [arXiv 2510.12932](https://arxiv.org/abs/2510.12932).
 
-This work was developed within the Fink community and made use of the Fink resources. Fink is supported by LSST-France and CNRS/IN2P3. See [Möller et al. 2021](https://doi.org/10.1093/mnras/staa3602).
+This work was developed within the Fink community and made use of the Fink resources. Fink is supported by LSST-France and CNRS/IN2P3.
 
-Related work: [arXiv 2604.23792](https://arxiv.org/abs/2604.23792) on classification histories, and the metaDEBASS and rubin-alert-monitor projects.
+[CREDITS.md](CREDITS.md) has the full list, with the Rubin and Gaia acknowledgements, methods, software and fonts.
+
+No licence was found for the scores Fink adds, so this repository publishes only labels, counts and results.
