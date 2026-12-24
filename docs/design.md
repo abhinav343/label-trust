@@ -77,8 +77,8 @@ All from the public Fink API, which needed no key.
 ## How it works
 
 ```
-Fink API -> raw Parquet, one file per night -> dbt + DuckDB -> model -> static page
-             (never edited)                    (tested tables)          (GitHub Pages)
+Fink API -> Parquet store, 7 files -> dbt + DuckDB -> analysis -> static page
+            (objects split evenly)    (tested tables)             (GitHub Pages)
 ```
 
 **Objects followed**
@@ -90,14 +90,17 @@ Fink API -> raw Parquet, one file per night -> dbt + DuckDB -> model -> static p
 | Table | One row per | Notes |
 |---|---|---|
 | `stg_alerts` | alert | Types cleaned, "Fail" and -1 turned into missing, duplicates removed |
-| `snap_object_truth` | object and period | dbt snapshot: confirmed types and catalogue matches can change later |
+| `dim_object` | object | What it really is: supernova, quasar, star, other or unknown |
+| `snap_object_kind` | object and period | dbt snapshot: confirmed types and catalogue matches can change later |
 | `int_label_night` | object and night | Last label of the night, scores, software version, nights since first alert |
 | `fct_label_change` | change of label | Old and new label, and whether the software version changed too |
 | `mart_object_history` | object | First label, nights followed, how and when the label ended |
 
-**Tests that must pass before publishing:** unique alert keys; every label code known; no night missing without a logged reason; a new software version raises a warning; rerunning a day changes nothing.
+**Tests that must pass before publishing:** unique alert keys; every label code known; one label per night; one row per supernova; a new software version raises a warning; rerunning a day changes nothing.
 
-**Storage:** monthly Parquet files attached to a GitHub release, so the repository stays small. Check Fink's data terms before publishing raw rows. If they are unclear, publish only counts.
+Each run asks Fink for new supernovae, their neighbours, and one seventh of the known objects. Fink always returns an object's whole history, so a refresh replaces that object completely and a missed day repairs itself within a week.
+
+**Storage:** the store stays private, in the GitHub Actions cache. Rubin calls its alerts [world public](https://rubinobservatory.org/for-scientists/data-products/alerts-and-brokers), but no licence was found for the scores Fink adds, so only counts, labels and results are published. If the cache is lost, the next run downloads everything again.
 
 ## The data science
 
