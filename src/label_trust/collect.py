@@ -12,6 +12,7 @@ ROW_LIMIT = 50000
 BATCH = 20
 ALERT_COLUMNS = ",".join([
     "r:diaObjectId", "r:midpointMjdTai", "r:ra", "r:dec", "r:band", "r:psfFlux",
+    "r:snr", "r:reliability",
     "f:clf_cats_class", "f:clf_cats_score", "f:clf_snnSnVsOthers_score",
     "f:fink_science_version", "f:xm_tns_fullname", "f:xm_tns_type",
     "f:xm_milliquas_type", "f:xm_gaiadr3_Plx", "f:xm_gaiadr3_e_Plx",
@@ -48,18 +49,22 @@ def alerts_for(post: Post, ids: list[str]) -> list[dict]:
     return rows
 
 
-def control_ids(post: Post, ra: float, dec: float, limit: int = 60,
-                seed: int = 0) -> list[str]:
-    """Known stars and quasars within half a degree, sampled at random."""
+def known_nearby(post: Post, ra: float, dec: float) -> dict[str, str]:
+    """Type of every known star and quasar within half a degree."""
     rows = post("conesearch", {
         "ra": ra, "dec": dec, "radius": 1800, "n": 100,
         "startdate": "2026-01-01", "kind": "across",
         "columns": CONTROL_COLUMNS,
     })
-    found = sorted({
-        str(r["r:diaObjectId"]) for r in rows
-        if (r.get("r:nDiaSources") or 0) >= 2 and truth_kind(r) in ("quasar", "star")
-    })
+    kinds = {str(r["r:diaObjectId"]): truth_kind(r) for r in rows
+             if (r.get("r:nDiaSources") or 0) >= 2}
+    return {i: kind for i, kind in kinds.items() if kind in ("quasar", "star")}
+
+
+def control_ids(post: Post, ra: float, dec: float, limit: int = 60,
+                seed: int = 0) -> list[str]:
+    """A random sample of the known stars and quasars nearby."""
+    found = sorted(known_nearby(post, ra, dec))
     if len(found) <= limit:
         return found
     return sorted(random.Random(seed).sample(found, limit))
