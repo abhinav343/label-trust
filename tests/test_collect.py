@@ -43,3 +43,12 @@ def test_control_sample_is_repeatable():
     assert first == control_ids(lambda e, p: rows[::-1], 35.0, -5.0)
     assert not {"500", "501"} & set(first)
     assert set(first) != {str(i) for i in range(60)}
+
+
+def test_control_search_asks_only_for_what_it_needs():
+    asked = {}
+    control_ids(lambda e, p: asked.update(p) or [], 35.0, -5.0)
+    columns = asked["columns"].split(",")
+    # Fink refuses to filter on dates unless this column is requested.
+    assert "f:firstDiaSourceMjdTaiFink" in columns
+    assert {"r:diaObjectId", "r:nDiaSources", "f:xm_tns_type"} <= set(columns)

@@ -33,18 +33,19 @@ def _ask(endpoint: str, payload: dict):
         except requests.RequestException as error:
             problem = error
             continue
+        if reply.status_code >= 500:
+            problem = f"server error {reply.status_code}"
+            continue
+        # Any other refusal, such as "too many objects", will not improve on a retry.
+        if reply.status_code >= 400:
+            raise FinkError(f"{endpoint}: {reply.text[:300]}")
         try:
             body = reply.json()
         except ValueError:
-            body = None
-        # A refusal such as "too many objects" will not improve on a retry.
+            problem = "the reply was not JSON"
+            continue
         if isinstance(body, dict):
             raise FinkError(f"{endpoint}: {body.get('text', body)}")
-        try:
-            reply.raise_for_status()
-        except requests.RequestException as error:
-            problem = error
-            continue
         if isinstance(body, list):
             return body
         problem = "the reply was not a list"

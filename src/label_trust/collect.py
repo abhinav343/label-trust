@@ -16,6 +16,11 @@ ALERT_COLUMNS = ",".join([
     "f:fink_science_version", "f:xm_tns_fullname", "f:xm_tns_type",
     "f:xm_milliquas_type", "f:xm_gaiadr3_Plx", "f:xm_gaiadr3_e_Plx",
 ])
+# The last column is not used here, but Fink needs it to filter on dates.
+CONTROL_COLUMNS = ",".join([
+    "r:diaObjectId", "r:nDiaSources", "f:xm_tns_type", "f:xm_milliquas_type",
+    "f:xm_gaiadr3_Plx", "f:xm_gaiadr3_e_Plx", "f:firstDiaSourceMjdTaiFink",
+])
 
 
 def supernova_ids(post: Post, start: date, end: date) -> list[str]:
@@ -49,6 +54,7 @@ def control_ids(post: Post, ra: float, dec: float, limit: int = 60,
     rows = post("conesearch", {
         "ra": ra, "dec": dec, "radius": 1800, "n": 100,
         "startdate": "2026-01-01", "kind": "across",
+        "columns": CONTROL_COLUMNS,
     })
     found = sorted({
         str(r["r:diaObjectId"]) for r in rows
