@@ -32,7 +32,7 @@ def made_up(objects=240, seed=3):
 
 def test_results_answer_both_questions_and_survive_json():
     history, nights = made_up()
-    out = results(history, nights, {"day": "2026-12-24", "failed_requests": 0})
+    out = results(history, nights, [{"day": "2026-12-24"}])
     again = json.loads(json.dumps(out, allow_nan=False))
     assert again["counts"]["supernova"]["objects"] == 40
     assert {row["compared_with"] for row in again["evidence"]} == {"quasar", "star"}
@@ -44,11 +44,18 @@ def test_results_answer_both_questions_and_survive_json():
 def test_example_is_chosen_by_rule_not_by_hand():
     history, nights = made_up()
     history.loc[history["object_id"] == "7", "nights"] = 99
-    out = results(history, nights, {})
+    out = results(history, nights, [])
     assert out["example"]["object_id"] == "7"
     assert out["example"]["nights"][0]["is_sn_like"] is True
 
 
 def test_too_little_data_gives_no_prediction():
     history, nights = made_up(objects=12)
-    assert results(history, nights, {})["prediction"] is None
+    assert results(history, nights, [])["prediction"] is None
+
+
+def test_no_scores_from_fink_are_published():
+    # Fink gives no licence for the scores it adds, so only labels and counts go out.
+    history, nights = made_up()
+    night = results(history, nights, [])["example"]["nights"][0]
+    assert set(night) == {"night_number", "days_since_first", "is_sn_like"}

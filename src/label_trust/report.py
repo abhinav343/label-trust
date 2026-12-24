@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from label_trust.analysis import evidence_table, incidence_with_range, label_endings
+from label_trust.ingest import read_runs
 from label_trust.predict import evaluate, night_rows, split_by_date
 from label_trust.warehouse import read
 
@@ -74,17 +75,16 @@ def _example(history: pd.DataFrame, nights: pd.DataFrame) -> dict | None:
     pick = wrong.sort_values(["nights", "object_id"], ascending=[False, True]).iloc[0]
     story = nights[nights["object_id"] == pick["object_id"]].sort_values("night")
     return {"object_id": pick["object_id"], "outcome": pick["outcome"],
-            "nights": story[["night_number", "days_since_first", "is_sn_like", "cats_class",
-                             "cats_score", "snn_score"]].to_dict("records")}
+            "nights": story[["night_number", "days_since_first", "is_sn_like"]].to_dict("records")}
 
 
-def results(history: pd.DataFrame, nights: pd.DataFrame, last_run: dict) -> dict:
+def results(history: pd.DataFrame, nights: pd.DataFrame, runs: list[dict]) -> dict:
     counts = {
         kind: {"objects": len(group), "first_sn_like": int(group["first_is_sn_like"].sum()),
                "median_first_mag": group["first_mag"].median()}
         for kind, group in history.groupby("kind")}
     return _clean({
-        "last_run": last_run,
+        "runs": runs[-30:],
         "counts": counts,
         "labelled_nights": len(nights),
         "versions": history["first_version"].value_counts().to_dict(),
@@ -100,8 +100,8 @@ def main() -> None:
     parser.add_argument("--store", type=Path, default=Path("data/store"))
     parser.add_argument("--out", type=Path, default=Path("site/results.json"))
     options = parser.parse_args()
-    last_run = json.loads((options.store / "last_run.json").read_text(encoding="utf-8"))
-    out = results(read(options.store, HISTORY), read(options.store, NIGHTS), last_run)
+    out = results(read(options.store, HISTORY), read(options.store, NIGHTS),
+                  read_runs(options.store))
     options.out.parent.mkdir(parents=True, exist_ok=True)
     options.out.write_text(json.dumps(out, indent=1, allow_nan=False), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("counts", "labelled_nights", "versions")}))

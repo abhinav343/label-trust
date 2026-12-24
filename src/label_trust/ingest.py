@@ -6,6 +6,9 @@ completely. A missed day therefore repairs itself at the next refresh.
 
 import argparse
 import json
+import re
+import shutil
+import sys
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -101,10 +104,36 @@ def _each(work, items):
         return list(pool.map(attempt, items))
 
 
-def _download(ask: Post, ids: list[str]) -> tuple[list[dict], int]:
+def _download(ask: Post, ids: list[str]) -> tuple[list[dict], int, int]:
+    """The alerts, how many requests failed, and how many were made."""
     batches = [ids[i:i + BATCH] for i in range(0, len(ids), BATCH)]
     results = _each(lambda batch: alerts_for(ask, batch), batches)
-    return [row for r in results if r for row in r], sum(r is None for r in results)
+    return [row for r in results if r for row in r], sum(r is None for r in results), len(results)
+
+
+def read_runs(store: Path) -> list[dict]:
+    path = Path(store) / "runs.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def _log_run(store: Path, report: dict) -> None:
+    runs = [run for run in read_runs(store) if run["day"] != report["day"]] + [report]
+    lines = [json.dumps(run) for run in sorted(runs, key=lambda run: run["day"])]
+    (store / "runs.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def healthy(report: dict) -> bool:
+    """Up to 5% of requests may fail, because the next run asks for them again."""
+    return report["failed_requests"] <= 0.05 * report["requests"]
+
+
+def clear_old_replies(folder: Path, day: date) -> None:
+    """Drop saved replies from earlier days. Their content is already in the store."""
+    for path in Path(folder).glob("*"):
+        if re.fullmatch(r"\d{4}-\d\d-\d\d", path.name) and path.name < day.isoformat():
+            shutil.rmtree(path)
 
 
 def refresh(ask: Post, store: Path, day: date, everything: bool = False) -> dict:
@@ -117,7 +146,7 @@ def refresh(ask: Post, store: Path, day: date, everything: bool = False) -> dict
     known = set(state["supernovae"])
     todo = supernovae if everything else sorted(
         (set(supernovae) - known) | set(due(supernovae, day)))
-    rows, bad = _download(ask, todo)
+    rows, bad, requests = _download(ask, todo)
     failed += bad
 
     # Look for known stars and quasars around each supernova, once.
@@ -126,6 +155,7 @@ def refresh(ask: Post, store: Path, day: date, everything: bool = False) -> dict
     places = list(fresh[["object_id", "ra", "dec"]].itertuples(index=False)) if len(fresh) else []
     found = _each(lambda p: known_nearby(ask, p.ra, p.dec), places)
     failed += sum(f is None for f in found)
+    requests += len(found)
     before = set(state["neighbours"]) - set(state["waiting"])
     for place, kinds in zip(places, found):
         if kinds is not None:
@@ -134,8 +164,9 @@ def refresh(ask: Post, store: Path, day: date, everything: bool = False) -> dict
 
     near = sorted(set(state["neighbours"]) - set(supernovae))
     todo = near if everything else sorted((set(near) - before) | set(due(near, day)))
-    more, bad = _download(ask, todo)
+    more, bad, made = _download(ask, todo)
     failed += bad
+    requests += made
 
     _save_alerts(rows + more, store)
     # Anything asked for but not received waits here, and the next run retries it.
@@ -151,9 +182,9 @@ def refresh(ask: Post, store: Path, day: date, everything: bool = False) -> dict
         "day": day.isoformat(), "supernovae": len(state["supernovae"]),
         "neighbours": len(state["neighbours"]), "objects_updated": len(received),
         "alerts_received": len(rows) + len(more), "waiting": len(state["waiting"]),
-        "failed_requests": failed,
+        "requests": requests, "failed_requests": failed,
     }
-    (store / "last_run.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    _log_run(store, report)
     return report
 
 
@@ -166,7 +197,11 @@ def main() -> None:
     # Saved replies are kept per day: an interrupted run picks up where it
     # stopped, and tomorrow's run asks again.
     ask = partial(post, cache_dir=Path("data/raw") / options.day.isoformat())
-    print(json.dumps(refresh(ask, options.store, options.day, options.everything)))
+    report = refresh(ask, options.store, options.day, options.everything)
+    clear_old_replies(Path("data/raw"), options.day)
+    print(json.dumps(report))
+    if not healthy(report):
+        sys.exit("Too many requests failed. What arrived is stored, the rest is retried next run.")
 
 
 if __name__ == "__main__":

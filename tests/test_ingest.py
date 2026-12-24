@@ -87,3 +87,21 @@ def test_neighbour_that_failed_is_asked_for_again(tmp_path):
     day = next(date(2026, 1, d) for d in range(6, 13) if not ingest.due(["2"], date(2026, 1, d)))
     ingest.refresh(good, tmp_path, day)
     assert set(ingest.read_alerts(tmp_path)["object_id"]) == {"1", "2"}
+
+
+def test_run_log_has_one_line_per_day(tmp_path):
+    for day in (5, 5, 6):
+        ingest.refresh(fake_fink(ALERTS), tmp_path, date(2026, 1, day))
+    assert [run["day"] for run in ingest.read_runs(tmp_path)] == ["2026-01-05", "2026-01-06"]
+
+
+@pytest.mark.parametrize("failed, requests, ok", [(0, 40, True), (2, 40, True), (3, 40, False)])
+def test_run_is_healthy_up_to_five_percent_failures(failed, requests, ok):
+    assert ingest.healthy({"failed_requests": failed, "requests": requests}) is ok
+
+
+def test_old_saved_replies_are_cleared(tmp_path):
+    for name in ("2026-01-04", "2026-01-05", "tags"):
+        (tmp_path / name).mkdir()
+    ingest.clear_old_replies(tmp_path, date(2026, 1, 5))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["2026-01-05", "tags"]

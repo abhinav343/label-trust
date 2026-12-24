@@ -1,0 +1,43 @@
+name: daily
+on:
+  schedule:
+    - cron: "40 15 * * *"  # after the night in Chile has ended and been processed
+  workflow_dispatch:
+concurrency: {group: daily, cancel-in-progress: false}
+permissions: {contents: read}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180  # a rebuild from nothing takes longest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # The store holds scores that Fink gives no licence to republish, so it lives
+      # in the build cache, not in a release. If the cache is lost, the next run
+      # downloads everything again.
+      - uses: actions/cache/restore@v4
+        with: {path: data/store, key: "store-${{ github.run_id }}", restore-keys: store-}
+      - name: Get new alerts
+        id: ingest
+        run: uv run python -m label_trust.ingest
+        continue-on-error: true
+      - name: Build and test the tables
+        run: uv run python -m label_trust.warehouse
+      - uses: actions/cache/save@v4
+        with: {path: data/store, key: "store-${{ github.run_id }}"}
+      - name: Write the page
+        run: uv run python -m label_trust.report
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      # Last, so that a bad day still publishes what is stored and still sends an email.
+      - name: Fail if too much was missing
+        if: steps.ingest.outcome == 'failure'
+        run: exit 1
+  publish:
+    needs: refresh
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/deploy-pages@v4
